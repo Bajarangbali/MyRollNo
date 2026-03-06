@@ -1,0 +1,61 @@
+diff --git a/node_modules/react-native-app-auth/ios/RNAppAuth.m b/node_modules/react-native-app-auth/ios/RNAppAuth.m
+index eb11aa5..c089111 100644
+--- a/node_modules/react-native-app-auth/ios/RNAppAuth.m
++++ b/node_modules/react-native-app-auth/ios/RNAppAuth.m
+@@ -97,10 +97,10 @@ - (dispatch_queue_t)methodQueue
+                  skipCodeExchange: (BOOL) skipCodeExchange
+                  connectionTimeoutSeconds: (double) connectionTimeoutSeconds
+                  additionalHeaders: (NSDictionary *_Nullable) additionalHeaders
+-                 useNonce: (BOOL *) useNonce
+-                 usePKCE: (BOOL *) usePKCE
++                 useNonce: (NSNumber *) useNonce
++                 usePKCE: (NSNumber *) usePKCE
+                  iosCustomBrowser: (NSString *) iosCustomBrowser
+-                 prefersEphemeralSession: (BOOL *) prefersEphemeralSession
++                 prefersEphemeralSession: (NSNumber *) prefersEphemeralSession
+                  resolve: (RCTPromiseResolveBlock) resolve
+                  reject: (RCTPromiseRejectBlock)  reject)
+ {
+@@ -204,7 +204,7 @@ - (dispatch_queue_t)methodQueue
+                  serviceConfiguration: (NSDictionary *_Nullable) serviceConfiguration
+                  additionalParameters: (NSDictionary *_Nullable) additionalParameters
+                  iosCustomBrowser: (NSString *) iosCustomBrowser
+-                 prefersEphemeralSession: (BOOL *) prefersEphemeralSession
++                 prefersEphemeralSession: (NSNumber *) prefersEphemeralSession
+                  resolve:(RCTPromiseResolveBlock) resolve
+                  reject: (RCTPromiseRejectBlock)  reject)
+ {
+@@ -325,12 +325,12 @@ - (void)authorizeWithConfiguration: (OIDServiceConfiguration *) configuration
+                           clientId: (NSString *) clientId
+                       clientSecret: (NSString *) clientSecret
+                             scopes: (NSArray *) scopes
+-                          useNonce: (BOOL *) useNonce
+-                           usePKCE: (BOOL *) usePKCE
++                          useNonce: (NSNumber *) useNonce
++                           usePKCE: (NSNumber *) usePKCE
+               additionalParameters: (NSDictionary *_Nullable) additionalParameters
+               skipCodeExchange: (BOOL) skipCodeExchange
+                   iosCustomBrowser: (NSString *) iosCustomBrowser
+-           prefersEphemeralSession: (BOOL *) prefersEphemeralSession
++           prefersEphemeralSession: (NSNumber *) prefersEphemeralSession
+                            resolve: (RCTPromiseResolveBlock) resolve
+                             reject: (RCTPromiseRejectBlock)  reject
+ {
+@@ -489,7 +489,7 @@ - (void)endSessionWithConfiguration: (OIDServiceConfiguration *) configuration
+               postLogoutRedirectURL: (NSString *) postLogoutRedirectURL
+                additionalParameters: (NSDictionary *_Nullable) additionalParameters
+                    iosCustomBrowser: (NSString *) iosCustomBrowser
+-            prefersEphemeralSession: (BOOL *) prefersEphemeralSession
++            prefersEphemeralSession: (NSNumber *) prefersEphemeralSession
+                             resolve: (RCTPromiseResolveBlock) resolve
+                              reject: (RCTPromiseRejectBlock) reject {
+ 
+@@ -734,7 +734,7 @@ - (NSString*)getErrorMessage: (NSError*) error {
+ }
+ 
+ - (id<OIDExternalUserAgent>)getExternalUserAgentWithPresentingViewController: (UIViewController *)presentingViewController
+-                                                     prefersEphemeralSession: (BOOL *) prefersEphemeralSession
++                                                     prefersEphemeralSession: (NSNumber *) prefersEphemeralSession
+ {
+   id<OIDExternalUserAgent> externalUserAgent;
+   #if TARGET_OS_MACCATALYST
