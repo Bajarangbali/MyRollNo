@@ -4,17 +4,21 @@ import {useAuth} from '../../context/AuthContext';
 import {userService} from '../../services/userService';
 import BranchSelector from '../../components/BranchSelector';
 
-const StaffMembersScreen = ({navigation}) => {
-  const {orgId, branchId: authBranchId} = useAuth();
-  const isOrgAdmin = !authBranchId;
-  const [selectedBranchId, setSelectedBranchId] = useState(authBranchId || null);
+const StaffMembersScreen = ({navigation, route}) => {
+  const {orgId, branchId: authBranchId, primaryRole} = useAuth();
+  const paramBranchId = route?.params?.branchId;
+  const isOrgAdmin = primaryRole === 'ORG_ADMIN' && !paramBranchId;
+  const [selectedBranchId, setSelectedBranchId] = useState(paramBranchId || authBranchId || null);
   const [staff, setStaff] = useState([]);
   const [filtered, setFiltered] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
 
-  useEffect(() => {if (orgId) load();}, [orgId, selectedBranchId]);
+  useEffect(() => {
+    if (orgId && (selectedBranchId || !isOrgAdmin)) load();
+    else { setStaff([]); setLoading(false); }
+  }, [orgId, selectedBranchId]);
   useEffect(() => {
     if (!search.trim()) {
       setFiltered(staff);
@@ -60,13 +64,15 @@ const StaffMembersScreen = ({navigation}) => {
           orgId={orgId}
           selectedBranchId={selectedBranchId}
           onChange={id => setSelectedBranchId(id)}
+          allowAll={false}
+          onFirstBranchLoaded={id => { if (!selectedBranchId) setSelectedBranchId(id); }}
         />
       )}
       <View style={styles.searchBar}>
         <Text style={styles.searchIcon}>🔍</Text>
         <TextInput
           style={styles.searchInput}
-          placeholder="Search staff..."
+          placeholder="Search employee..."
           value={search}
           onChangeText={setSearch}
           placeholderTextColor="#94a3b8"
@@ -81,7 +87,7 @@ const StaffMembersScreen = ({navigation}) => {
         renderItem={({item}) => {
           // enrollment response has user nested inside item.user
           const u = item.user ?? item;
-          const name = u.full_name || u.fullName || `${u.first_name || u.firstName || ''} ${u.last_name || u.lastName || ''}`.trim() || 'Staff Member';
+          const name = u.full_name || u.fullName || `${u.first_name || u.firstName || ''} ${u.last_name || u.lastName || ''}`.trim() || 'Employee';
           const email = u.email || '—';
           const role = item.enrollment_type || item.designation || u.user_type || u.userType || u.role || '—';
           const staffId = u.id || u.staffId || item.enrollment_id;
@@ -103,8 +109,12 @@ const StaffMembersScreen = ({navigation}) => {
         }}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Text style={styles.emptyIcon}>👥</Text>
-            <Text style={styles.emptyText}>{search ? 'No results found' : 'No staff members found'}</Text>
+            <Text style={styles.emptyIcon}>{isOrgAdmin && !selectedBranchId ? '🏢' : '👥'}</Text>
+            <Text style={styles.emptyText}>
+              {isOrgAdmin && !selectedBranchId
+                ? 'Select a branch to view staff'
+                : search ? 'No results found' : 'No Employee found'}
+            </Text>
           </View>
         }
         contentContainerStyle={{padding: 16, paddingBottom: 40}}

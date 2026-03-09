@@ -42,6 +42,7 @@ export const fileService = {
   getDocumentContent: async (docId, orgId) => {
     const res = await fileApiClient.get(`/api/documents/${docId}/documentContentsPreview`, {
       params: {orgId},
+      responseType: 'text',  // ensure we get raw string, not auto-parsed JSON
     });
     return res.data; // base64 string
   },

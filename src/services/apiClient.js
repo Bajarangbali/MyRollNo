@@ -97,3 +97,5 @@ export const courseApiClient = createServiceClient('course');
 export const examApiClient = createServiceClient('exam');
 export const fileApiClient = createServiceClient('file');
 export const userApiClient = createServiceClient('user');
+export const reportApiClient = createServiceClient('report');
+export const specApiClient = createServiceClient('spec');

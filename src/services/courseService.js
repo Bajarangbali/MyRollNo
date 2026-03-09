@@ -121,4 +121,18 @@ export const courseService = {
     );
     return unwrap(res);
   },
+
+  updateSchedule: async (courseId, subjectId, scheduleId, data) => {
+    const res = await courseApiClient.put(
+      `/api/courses/${courseId}/courseSubjects/${subjectId}/courseSchedules/${scheduleId}`,
+      data,
+    );
+    return unwrap(res);
+  },
+
+  deleteSchedule: async (courseId, subjectId, scheduleId) => {
+    await courseApiClient.delete(
+      `/api/courses/${courseId}/courseSubjects/${subjectId}/courseSchedules/${scheduleId}`,
+    );
+  },
 };

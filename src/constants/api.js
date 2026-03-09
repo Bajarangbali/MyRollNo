@@ -22,6 +22,8 @@ export const SERVICE_URLS = {
   exam: `${base}/api/exam`,
   file: `${base}/document`,
   user: `${base}/api/user`,
+  report: `${base}/api/report`,
+  spec: base,   // spec lives at gateway root: /spec/v1/configs
 };
 
 export const API_TIMEOUT = 30000;

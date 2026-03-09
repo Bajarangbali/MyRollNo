@@ -101,9 +101,26 @@ class AuthService {
   }
 
   /**
-   * Clear all stored auth data.
+   * Revoke the Keycloak session server-side, then clear local storage.
    */
   async logout() {
+    try {
+      const refreshToken = await AsyncStorage.getItem('refresh_token');
+      if (refreshToken) {
+        const body = [
+          ['client_id', clientId],
+          ['refresh_token', refreshToken],
+        ]
+          .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+          .join('&');
+        // Best-effort — don't block logout if the network call fails
+        await fetch(serviceConfiguration.revocationEndpoint, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+          body,
+        }).catch(() => {});
+      }
+    } catch {}
     try {
       await AsyncStorage.multiRemove([
         ...AUTH_KEYS,

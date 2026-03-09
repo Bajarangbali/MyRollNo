@@ -7,26 +7,26 @@ import BranchSelector from '../../components/BranchSelector';
 const CourseListScreen = ({navigation}) => {
   const {orgId, branchId: authBranchId, primaryRole} = useAuth();
   const isOrgAdmin = !authBranchId;
+  const canEdit = ['ORG_ADMIN', 'BRANCH_MANAGER'].includes(primaryRole);
   const [selectedBranchId, setSelectedBranchId] = useState(authBranchId || null);
+  const [noBranches, setNoBranches] = useState(false);
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
 
-  useEffect(() => {load();}, [selectedBranchId]);
+  useEffect(() => {
+    if (isOrgAdmin && !selectedBranchId) { setCourses([]); setLoading(false); return; }
+    load();
+  }, [selectedBranchId]);
 
   const load = async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
     try {
-      let data;
-      if (orgId) {
-        const params = {organizationId: orgId};
-        if (selectedBranchId) params.branchId = selectedBranchId;
-        data = await courseService.searchCourses(params);
-      } else {
-        data = await courseService.getAllCourses();
-      }
+      const params = {organizationId: orgId};
+      if (selectedBranchId) params.branchId = selectedBranchId;
+      const data = await courseService.searchCourses(params);
       setCourses(Array.isArray(data) ? data : []);
     } catch (e) {
       Alert.alert('Error', e.message);
@@ -44,11 +44,15 @@ const CourseListScreen = ({navigation}) => {
 
   return (
     <View style={styles.container}>
-      {isOrgAdmin && (
+
+      {isOrgAdmin && !noBranches && (
         <BranchSelector
           orgId={orgId}
           selectedBranchId={selectedBranchId}
           onChange={id => setSelectedBranchId(id)}
+          allowAll={false}
+          onFirstBranchLoaded={id => { if (!selectedBranchId) setSelectedBranchId(id); }}
+          onNoBranches={() => { setNoBranches(true); setLoading(false); }}
         />
       )}
       <View style={styles.searchBar}>
@@ -101,11 +105,29 @@ const CourseListScreen = ({navigation}) => {
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyIcon}>📚</Text>
-            <Text style={styles.emptyText}>{search ? 'No courses found' : 'No courses yet'}</Text>
+            <Text style={styles.emptyText}>
+              {noBranches
+                ? 'No branches created yet. Please create a branch first.'
+                : isOrgAdmin && !selectedBranchId
+                  ? 'Select a branch to view courses'
+                  : search ? 'No courses found' : 'No courses yet'}
+            </Text>
           </View>
         }
-        contentContainerStyle={{padding: 16, paddingBottom: 40}}
+        contentContainerStyle={{padding: 16, paddingBottom: 100}}
       />
+      {canEdit && (
+        <TouchableOpacity
+          style={styles.fab}
+          onPress={() =>
+            navigation.navigate('CourseForm', {
+              branchId: selectedBranchId,
+              onSaved: () => load(),
+            })
+          }>
+          <Text style={styles.fabText}>+</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 };
@@ -133,6 +155,8 @@ const styles = StyleSheet.create({
   emptyContainer: {alignItems: 'center', marginTop: 80},
   emptyIcon: {fontSize: 48, marginBottom: 16},
   emptyText: {fontSize: 16, color: '#94a3b8'},
+  fab: {position: 'absolute', bottom: 24, right: 24, width: 52, height: 52, borderRadius: 26, backgroundColor: '#0f4c75', justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOffset: {width: 0, height: 4}, shadowOpacity: 0.25, shadowRadius: 6, elevation: 6},
+  fabText: {fontSize: 28, color: '#fff', lineHeight: 34},
 });
 
 export default CourseListScreen;

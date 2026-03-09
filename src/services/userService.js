@@ -47,7 +47,13 @@ export const userService = {
   // ─── Students ────────────────────────────────────────────────────────────────
 
   searchStudents: async (params = {}) => {
-    const res = await userApiClient.get('/users/by-type/STUDENT', {params});
+    // Use enrollment endpoint (same as staff) to get full user data with names
+    const enrollParams = {
+      enrollmentType: 'STUDENT',
+      status: 'APPROVED',
+      ...params,
+    };
+    const res = await userApiClient.get('/enrollments/by-status', {params: enrollParams});
     const data = unwrap(res);
     return Array.isArray(data?.content) ? data.content : Array.isArray(data) ? data : [];
   },
@@ -85,6 +91,11 @@ export const userService = {
 
   rejectEnrollment: async (enrollmentId, reason) => {
     const res = await userApiClient.post(`/enrollments/${enrollmentId}/reject`, {reason});
+    return unwrap(res);
+  },
+
+  updateEnrollmentStatus: async (enrollmentId, status) => {
+    const res = await userApiClient.put(`/enrollments/${enrollmentId}`, {status});
     return unwrap(res);
   },
 };

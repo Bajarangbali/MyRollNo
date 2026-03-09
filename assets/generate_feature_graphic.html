@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8"/>
+<title>MyRollNo Feature Graphic</title>
+<style>
+  body { background:#0f172a; display:flex; flex-direction:column;
+         align-items:center; justify-content:center; min-height:100vh;
+         margin:0; gap:24px; font-family:system-ui,sans-serif; }
+  canvas { box-shadow:0 20px 60px rgba(0,0,0,0.6); }
+  button { padding:12px 28px; border:none; border-radius:8px;
+           font-size:15px; font-weight:700; cursor:pointer;
+           background:#2563eb; color:#fff; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1024" height="500"></canvas>
+<button onclick="dl()">⬇ Download 1024×500 PNG</button>
+<script>
+const cv  = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const W = 1024, H = 500, CX = W/2, CY = H/2;
+
+// ── Background gradient ──────────────────────────────────────────────────────
+const bg = ctx.createLinearGradient(0, H, W, 0);
+bg.addColorStop(0,   '#071629');
+bg.addColorStop(0.5, '#0f4c75');
+bg.addColorStop(1,   '#1a6aad');
+ctx.fillStyle = bg;
+ctx.fillRect(0, 0, W, H);
+
+// ── Subtle radial glow ───────────────────────────────────────────────────────
+const glow = ctx.createRadialGradient(CX, CY, 10, CX, CY, 420);
+glow.addColorStop(0, 'rgba(255,255,255,0.06)');
+glow.addColorStop(1, 'rgba(255,255,255,0)');
+ctx.fillStyle = glow;
+ctx.fillRect(0, 0, W, H);
+
+// ── Decorative circles (background depth) ───────────────────────────────────
+ctx.save();
+ctx.globalAlpha = 0.04;
+ctx.strokeStyle = '#ffffff';
+ctx.lineWidth = 60;
+ctx.beginPath(); ctx.arc(W - 80, -60, 220, 0, Math.PI * 2); ctx.stroke();
+ctx.beginPath(); ctx.arc(80, H + 40, 160, 0, Math.PI * 2); ctx.stroke();
+ctx.restore();
+
+// ── Tagline above brand name ─────────────────────────────────────────────────
+ctx.textAlign    = 'center';
+ctx.textBaseline = 'alphabetic';
+ctx.font         = '300 22px "Helvetica Neue", Arial, sans-serif';
+ctx.fillStyle    = 'rgba(255,255,255,0.55)';
+ctx.fillText('Smart School Management Platform', CX, CY - 60);
+
+// ── Brand name: "My" + "Roll" + "No" ────────────────────────────────────────
+const fontSize = 112;
+
+ctx.font = `300 ${fontSize}px "Helvetica Neue", Arial, sans-serif`;
+const myW   = ctx.measureText('My').width;
+
+ctx.font = `800 ${fontSize}px "Helvetica Neue", Arial, sans-serif`;
+const rollW = ctx.measureText('Roll').width;
+
+ctx.font = `300 ${fontSize}px "Helvetica Neue", Arial, sans-serif`;
+const noW   = ctx.measureText('No').width;
+
+const totalW = myW + rollW + noW;
+let curX = CX - totalW / 2;
+const baseY = CY + 38;
+
+// "My"
+ctx.fillStyle = 'rgba(255,255,255,0.70)';
+ctx.font      = `300 ${fontSize}px "Helvetica Neue", Arial, sans-serif`;
+ctx.textAlign = 'left';
+ctx.fillText('My', curX, baseY);
+curX += myW;
+
+// "Roll"
+ctx.fillStyle = '#ffffff';
+ctx.font      = `800 ${fontSize}px "Helvetica Neue", Arial, sans-serif`;
+ctx.fillText('Roll', curX, baseY);
+curX += rollW;
+
+// "No"
+ctx.fillStyle = 'rgba(255,255,255,0.70)';
+ctx.font      = `300 ${fontSize}px "Helvetica Neue", Arial, sans-serif`;
+ctx.fillText('No', curX, baseY);
+
+// ── Accent underline under "Roll" ────────────────────────────────────────────
+const lineY = baseY + 14;
+const lineX = CX - totalW / 2 + myW;
+const grad  = ctx.createLinearGradient(lineX, 0, lineX + rollW, 0);
+grad.addColorStop(0, '#60a5fa');
+grad.addColorStop(1, '#3b82f6');
+ctx.fillStyle = grad;
+ctx.beginPath();
+ctx.roundRect(lineX, lineY, rollW, 5, 3);
+ctx.fill();
+
+// ── Tagline below brand name ─────────────────────────────────────────────────
+ctx.textAlign = 'center';
+ctx.font      = '400 18px "Helvetica Neue", Arial, sans-serif';
+ctx.fillStyle = 'rgba(255,255,255,0.45)';
+ctx.fillText('Admissions · Examinations · Results · Attendance', CX, baseY + 52);
+
+// ── Download ─────────────────────────────────────────────────────────────────
+function dl() {
+  const a = document.createElement('a');
+  a.download = 'MyRollNo_feature_graphic_1024x500.png';
+  a.href = cv.toDataURL('image/png');
+  a.click();
+}
+</script>
+</body>
+</html>

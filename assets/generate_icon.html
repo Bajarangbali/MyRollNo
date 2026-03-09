@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8"/>
+<title>MyRollNo Icon</title>
+<style>
+  body { background:#0f172a; display:flex; flex-direction:column;
+         align-items:center; justify-content:center; min-height:100vh;
+         margin:0; gap:24px; font-family:system-ui,sans-serif; }
+  canvas { border-radius:22%; box-shadow:0 20px 60px rgba(0,0,0,0.6); }
+  button { padding:12px 28px; border:none; border-radius:8px;
+           font-size:15px; font-weight:700; cursor:pointer;
+           background:#2563eb; color:#fff; }
+</style>
+</head>
+<body>
+<canvas id="c" width="512" height="512"></canvas>
+<button onclick="dl()">⬇ Download 512×512 PNG</button>
+<script>
+const cv  = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const S = 512, CX = S/2, CY = S/2;
+
+// ── Background gradient ─────────────────────────────────────────────────
+const bg = ctx.createLinearGradient(0, S, S, 0);
+bg.addColorStop(0,   '#0a2240');
+bg.addColorStop(0.5, '#0f4c75');
+bg.addColorStop(1,   '#1a6aad');
+ctx.fillStyle = bg;
+rr(0, 0, S, S, 88);
+ctx.fill();
+
+// ── Subtle radial glow centre ───────────────────────────────────────────
+const glow = ctx.createRadialGradient(CX, CY, 10, CX, CY, 260);
+glow.addColorStop(0, 'rgba(255,255,255,0.07)');
+glow.addColorStop(1, 'rgba(255,255,255,0)');
+ctx.fillStyle = glow;
+rr(0, 0, S, S, 88);
+ctx.fill();
+
+// ── "My" — light weight ────────────────────────────────────────────────
+ctx.textAlign    = 'center';
+ctx.textBaseline = 'alphabetic';
+
+// measure to center both words together
+const fontSize = 96;
+ctx.font = `300 ${fontSize}px 'Helvetica Neue', Arial, sans-serif`;
+const myW = ctx.measureText('My').width;
+
+ctx.font = `800 ${fontSize}px 'Helvetica Neue', Arial, sans-serif`;
+const rollW = ctx.measureText('Roll').width;
+
+ctx.font = `300 ${fontSize}px 'Helvetica Neue', Arial, sans-serif`;
+const noW  = ctx.measureText('No').width;
+
+const gap    = 0;
+const totalW = myW + rollW + noW + gap;
+let   curX   = CX - totalW / 2;
+
+// Draw "My"
+ctx.fillStyle = 'rgba(255,255,255,0.72)';
+ctx.font = `300 ${fontSize}px 'Helvetica Neue', Arial, sans-serif`;
+ctx.textAlign = 'left';
+ctx.fillText('My', curX, CY + 34);
+curX += myW + gap;
+
+// Draw "Roll" bold
+ctx.fillStyle = '#ffffff';
+ctx.font = `800 ${fontSize}px 'Helvetica Neue', Arial, sans-serif`;
+ctx.fillText('Roll', curX, CY + 34);
+curX += rollW;
+
+// Draw "No"
+ctx.fillStyle = 'rgba(255,255,255,0.72)';
+ctx.font = `300 ${fontSize}px 'Helvetica Neue', Arial, sans-serif`;
+ctx.fillText('No', curX, CY + 34);
+
+// ── Thin accent line under "Roll" ───────────────────────────────────────
+const lineY  = CY + 50;
+const lineX  = CX - totalW/2 + myW;
+ctx.fillStyle = '#60a5fa';
+ctx.fillRect(lineX, lineY, rollW, 4);
+
+// ── Helper ──────────────────────────────────────────────────────────────
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y);   ctx.quadraticCurveTo(x+w, y,   x+w, y+r);
+  ctx.lineTo(x+w, y+h-r); ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h);   ctx.quadraticCurveTo(x, y+h,   x, y+h-r);
+  ctx.lineTo(x, y+r);     ctx.quadraticCurveTo(x, y,     x+r, y);
+  ctx.closePath();
+}
+
+function dl() {
+  const a = document.createElement('a');
+  a.download = 'MyRollNo_icon_512x512.png';
+  a.href = cv.toDataURL('image/png');
+  a.click();
+}
+</script>
+</body>
+</html>

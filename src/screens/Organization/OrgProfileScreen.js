@@ -1,30 +1,36 @@
 import React, {useState, useEffect} from 'react';
-import {View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator} from 'react-native';
+import {
+  View, Text, ScrollView, TextInput, TouchableOpacity,
+  StyleSheet, Alert, ActivityIndicator, Modal,
+} from 'react-native';
 import {useAuth} from '../../context/AuthContext';
 import {organizationService} from '../../services/organizationService';
+import DocumentManager from '../../components/DocumentManager';
 
 const OrgProfileScreen = ({navigation}) => {
   const {orgId} = useAuth();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [editing, setEditing] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
   const [form, setForm] = useState({});
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (orgId) fetchProfile();
-  }, [orgId]);
+  useEffect(() => {if (orgId) load();}, [orgId]);
 
-  const fetchProfile = async () => {
+  const load = async () => {
     try {
       setLoading(true);
       const data = await organizationService.getProfile(orgId);
       setProfile(data);
       setForm({
         organizationName: data.organizationName || '',
-        registrationNumber: data.registrationNumber || '',
-        websiteUrl: data.websiteUrl || '',
-        description: data.description || '',
+        panId: data.panId || '',
+        uanId: data.uanId || '',
+        registrationDate: data.registrationDate?.split('T')[0] || '',
+        effectiveDate: data.effectiveDate?.split('T')[0] || '',
+        endDate: data.endDate?.split('T')[0] || '',
+        status: data.status || '',
+        orgDescription: data.orgDescription || '',
       });
     } catch (e) {
       Alert.alert('Error', e.message);
@@ -34,11 +40,20 @@ const OrgProfileScreen = ({navigation}) => {
   };
 
   const handleSave = async () => {
+    if (!form.organizationName.trim()) {
+      Alert.alert('Validation', 'Organization name is required');
+      return;
+    }
     setSaving(true);
     try {
-      await organizationService.updateProfile(orgId, form);
-      await fetchProfile();
-      setEditing(false);
+      const payload = {
+        ...form,
+        createdBy: profile?.createdBy || 'System',
+        lastUpdateBy: 'System',
+      };
+      await organizationService.updateProfile(orgId, payload);
+      await load();
+      setModalVisible(false);
       Alert.alert('Success', 'Profile updated successfully');
     } catch (e) {
       Alert.alert('Error', e.message);
@@ -47,73 +62,162 @@ const OrgProfileScreen = ({navigation}) => {
     }
   };
 
+  const formatDate = d => {
+    if (!d) return '—';
+    const s = d.split('T')[0];
+    const parts = s.split('-');
+    return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : s;
+  };
+
   if (loading) return <View style={styles.center}><ActivityIndicator size="large" color="#0f4c75" /></View>;
+  if (!profile) return <View style={styles.center}><Text style={styles.empty}>Organization not found</Text></View>;
+
+  const statusColor = profile.status === 'ACTIVE' ? '#16a34a' : '#dc2626';
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+
+      {/* Avatar + Name */}
+      <View style={styles.avatarSection}>
+        <View style={styles.avatar}>
+          <Text style={styles.avatarText}>
+            {(profile.organizationName || 'O').charAt(0).toUpperCase()}
+          </Text>
+        </View>
+        <Text style={styles.orgName}>{profile.organizationName || '—'}</Text>
+        <View style={[styles.statusBadge, {backgroundColor: statusColor + '20'}]}>
+          <Text style={[styles.statusText, {color: statusColor}]}>{profile.status || '—'}</Text>
+        </View>
+      </View>
+
+      {/* Profile Card */}
       <View style={styles.card}>
         <View style={styles.cardHeader}>
           <Text style={styles.cardTitle}>Organization Profile</Text>
-          <TouchableOpacity onPress={() => setEditing(!editing)}>
-            <Text style={styles.editBtn}>{editing ? 'Cancel' : 'Edit'}</Text>
+          <TouchableOpacity onPress={() => setModalVisible(true)}>
+            <Text style={styles.editBtn}>Edit</Text>
           </TouchableOpacity>
         </View>
-
-        <Field label="Organization Name" value={form.organizationName} editable={editing}
-          onChangeText={v => setForm(f => ({...f, organizationName: v}))} />
-        <Field label="Registration Number" value={form.registrationNumber} editable={editing}
-          onChangeText={v => setForm(f => ({...f, registrationNumber: v}))} />
-        <Field label="Website" value={form.websiteUrl} editable={editing}
-          onChangeText={v => setForm(f => ({...f, websiteUrl: v}))} />
-        <Field label="Description" value={form.description} editable={editing} multiline
-          onChangeText={v => setForm(f => ({...f, description: v}))} />
-
-        {profile && (
-          <View style={styles.metaRow}>
-            <Text style={styles.metaLabel}>Status:</Text>
-            <View style={[styles.badge, {backgroundColor: profile.status === 'ACTIVE' ? '#dcfce7' : '#fee2e2'}]}>
-              <Text style={[styles.badgeText, {color: profile.status === 'ACTIVE' ? '#16a34a' : '#dc2626'}]}>
-                {profile.status}
-              </Text>
-            </View>
-          </View>
-        )}
+        <InfoRow label="Organization Name" value={profile.organizationName} />
+        <InfoRow label="PAN ID" value={profile.panId} />
+        <InfoRow label="UAN ID" value={profile.uanId} />
+        <InfoRow label="Registration Date" value={formatDate(profile.registrationDate)} />
+        <InfoRow label="Effective Date" value={formatDate(profile.effectiveDate)} />
+        <InfoRow label="End Date" value={formatDate(profile.endDate)} />
+        <InfoRow label="Description" value={profile.orgDescription} />
       </View>
 
-      {editing && (
-        <TouchableOpacity style={styles.saveBtn} onPress={handleSave} disabled={saving}>
-          {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveBtnText}>Save Changes</Text>}
-        </TouchableOpacity>
-      )}
+      {/* Metadata */}
+      <View style={[styles.card, styles.metaCard]}>
+        <Text style={styles.metaTitle}>System Information</Text>
+        <InfoRow label="Created On" value={formatDate(profile.createDts)} />
+        <InfoRow label="Created By" value={profile.createdBy} />
+        <InfoRow label="Last Updated" value={formatDate(profile.lastUpdatedDts)} />
+        <InfoRow label="Updated By" value={profile.lastUpdateBy} />
+      </View>
 
-      {/* Navigation to sub-pages */}
+      {/* Navigate to Addresses / Contacts */}
       <View style={styles.card}>
         <Text style={styles.cardTitle}>More Details</Text>
-        <NavItem title="Addresses" icon="📍" onPress={() => navigation.navigate('OrgAddress')} />
-        <NavItem title="Contacts" icon="📞" onPress={() => navigation.navigate('OrgContact')} />
+        <NavItem icon="📍" title="Addresses" onPress={() => navigation.navigate('OrgAddress')} />
+        <NavItem icon="📞" title="Contacts" onPress={() => navigation.navigate('OrgContact')} />
       </View>
+
+      {/* Profile Documents */}
+      {orgId && (
+        <DocumentManager
+          entityType="organization"
+          docRefId={orgId}
+          title="Profile Documents"
+          categories={[{key: 'PROFILE', label: 'Profile'}]}
+        />
+      )}
+
+      {/* Edit Modal */}
+      <Modal visible={modalVisible} animationType="slide" presentationStyle="pageSheet">
+        <View style={styles.modal}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>Edit Organization</Text>
+            <TouchableOpacity onPress={() => setModalVisible(false)}>
+              <Text style={styles.closeBtn}>✕</Text>
+            </TouchableOpacity>
+          </View>
+          <ScrollView contentContainerStyle={styles.modalBody}>
+            <FormField
+              label="Organization Name *"
+              value={form.organizationName}
+              onChangeText={v => setForm(f => ({...f, organizationName: v}))}
+            />
+            <FormField
+              label="PAN ID"
+              value={form.panId}
+              onChangeText={v => setForm(f => ({...f, panId: v}))}
+              autoCapitalize="characters"
+            />
+            <FormField
+              label="UAN ID"
+              value={form.uanId}
+              onChangeText={v => setForm(f => ({...f, uanId: v}))}
+            />
+            <FormField
+              label="Registration Date (YYYY-MM-DD)"
+              value={form.registrationDate}
+              onChangeText={v => setForm(f => ({...f, registrationDate: v}))}
+              placeholder="2024-01-01"
+            />
+            <FormField
+              label="Effective Date (YYYY-MM-DD)"
+              value={form.effectiveDate}
+              onChangeText={v => setForm(f => ({...f, effectiveDate: v}))}
+              placeholder="2024-01-01"
+            />
+            <FormField
+              label="End Date (YYYY-MM-DD)"
+              value={form.endDate}
+              onChangeText={v => setForm(f => ({...f, endDate: v}))}
+              placeholder="2024-12-31"
+            />
+            <FormField
+              label="Description"
+              value={form.orgDescription}
+              onChangeText={v => setForm(f => ({...f, orgDescription: v}))}
+              multiline
+            />
+            <TouchableOpacity style={styles.saveBtn} onPress={handleSave} disabled={saving}>
+              {saving
+                ? <ActivityIndicator color="#fff" />
+                : <Text style={styles.saveBtnText}>Save Changes</Text>}
+            </TouchableOpacity>
+          </ScrollView>
+        </View>
+      </Modal>
     </ScrollView>
   );
 };
 
-const Field = ({label, value, editable, onChangeText, multiline}) => (
-  <View style={styles.field}>
-    <Text style={styles.fieldLabel}>{label}</Text>
-    {editable ? (
-      <TextInput
-        style={[styles.fieldInput, multiline && {height: 80, textAlignVertical: 'top'}]}
-        value={value}
-        onChangeText={onChangeText}
-        multiline={multiline}
-        placeholder={`Enter ${label.toLowerCase()}`}
-      />
-    ) : (
-      <Text style={styles.fieldValue}>{value || '—'}</Text>
-    )}
+const InfoRow = ({label, value}) => (
+  <View style={styles.infoRow}>
+    <Text style={styles.infoLabel}>{label}</Text>
+    <Text style={styles.infoValue}>{value || '—'}</Text>
   </View>
 );
 
-const NavItem = ({title, icon, onPress}) => (
+const FormField = ({label, value, onChangeText, multiline, placeholder, autoCapitalize}) => (
+  <View style={styles.inputGroup}>
+    <Text style={styles.inputLabel}>{label}</Text>
+    <TextInput
+      style={[styles.input, multiline && {height: 80, textAlignVertical: 'top'}]}
+      value={value}
+      onChangeText={onChangeText}
+      multiline={multiline}
+      placeholder={placeholder || label}
+      placeholderTextColor="#94a3b8"
+      autoCapitalize={autoCapitalize || 'sentences'}
+    />
+  </View>
+);
+
+const NavItem = ({icon, title, onPress}) => (
   <TouchableOpacity style={styles.navItem} onPress={onPress}>
     <Text style={styles.navIcon}>{icon}</Text>
     <Text style={styles.navTitle}>{title}</Text>
@@ -125,24 +229,37 @@ const styles = StyleSheet.create({
   container: {flex: 1, backgroundColor: '#f0f4f8'},
   content: {padding: 16, paddingBottom: 40},
   center: {flex: 1, justifyContent: 'center', alignItems: 'center'},
+  empty: {fontSize: 16, color: '#94a3b8'},
+  avatarSection: {alignItems: 'center', paddingVertical: 24},
+  avatar: {width: 72, height: 72, borderRadius: 36, backgroundColor: '#0f4c75', justifyContent: 'center', alignItems: 'center', marginBottom: 12},
+  avatarText: {color: '#fff', fontSize: 30, fontWeight: '700'},
+  orgName: {fontSize: 20, fontWeight: '700', color: '#1e293b', marginBottom: 8, textAlign: 'center'},
+  statusBadge: {paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20},
+  statusText: {fontSize: 13, fontWeight: '600'},
   card: {backgroundColor: '#fff', borderRadius: 12, padding: 16, marginBottom: 16, shadowColor: '#000', shadowOffset: {width: 0, height: 2}, shadowOpacity: 0.06, shadowRadius: 4, elevation: 2},
-  cardHeader: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16},
+  cardHeader: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14},
   cardTitle: {fontSize: 16, fontWeight: '700', color: '#1e293b'},
   editBtn: {fontSize: 14, color: '#0f4c75', fontWeight: '600'},
-  field: {marginBottom: 14},
-  fieldLabel: {fontSize: 12, color: '#64748b', fontWeight: '500', marginBottom: 4},
-  fieldValue: {fontSize: 15, color: '#1e293b'},
-  fieldInput: {borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 8, padding: 10, fontSize: 15, color: '#1e293b', backgroundColor: '#f8fafc'},
-  metaRow: {flexDirection: 'row', alignItems: 'center', marginTop: 8},
-  metaLabel: {fontSize: 13, color: '#64748b', marginRight: 8},
-  badge: {paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20},
-  badgeText: {fontSize: 12, fontWeight: '600'},
-  saveBtn: {backgroundColor: '#0f4c75', borderRadius: 10, padding: 16, alignItems: 'center', marginBottom: 16},
-  saveBtnText: {color: '#fff', fontSize: 16, fontWeight: '700'},
-  navItem: {flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#f1f5f9'},
-  navIcon: {fontSize: 20, marginRight: 12},
+  infoRow: {flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#f1f5f9'},
+  infoLabel: {fontSize: 13, color: '#64748b', fontWeight: '500'},
+  infoValue: {fontSize: 13, color: '#1e293b', fontWeight: '500', maxWidth: '55%', textAlign: 'right'},
+  metaCard: {backgroundColor: '#f8fafc'},
+  metaTitle: {fontSize: 13, fontWeight: '700', color: '#64748b', marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.5},
+  navItem: {flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: '#f1f5f9'},
+  navIcon: {fontSize: 18, marginRight: 12},
   navTitle: {flex: 1, fontSize: 15, color: '#1e293b', fontWeight: '500'},
   navArrow: {fontSize: 20, color: '#94a3b8'},
+  // Modal
+  modal: {flex: 1, backgroundColor: '#fff'},
+  modalHeader: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#0f4c75', padding: 16, paddingTop: 52},
+  modalTitle: {fontSize: 18, fontWeight: '700', color: '#fff'},
+  closeBtn: {fontSize: 20, color: '#fff', paddingHorizontal: 8},
+  modalBody: {padding: 16, paddingBottom: 40},
+  inputGroup: {marginBottom: 16},
+  inputLabel: {fontSize: 13, color: '#475569', fontWeight: '600', marginBottom: 6},
+  input: {borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 8, padding: 12, fontSize: 15, color: '#1e293b', backgroundColor: '#f8fafc'},
+  saveBtn: {backgroundColor: '#0f4c75', borderRadius: 10, padding: 16, alignItems: 'center', marginTop: 8},
+  saveBtnText: {color: '#fff', fontWeight: '700', fontSize: 16},
 });
 
 export default OrgProfileScreen;
